@@ -1,17 +1,9 @@
 'use strict';
-/* Pre-Token Ledger dashboard.
-   The model, fitted by main.ts on the sealed snapshot and re-derived here:
-     launch value  log10(launch) = a + b*log10(TVL) + c*log10(chains + 1)
-                   peers = dated clean protocols whose token trades with a
-                   recorded market cap. Growth was tested in launch value
-                   and dropped: it worsened leave-one-out and walk-forward.
-     token odds    logistic(size, 7-day growth, age with no token recorded)
-                   over every clean protocol; growth and age each earn
-                   their place in the 5-fold Brier score.
-     implied       = launch value x token odds.
-   integrityCheck() below recomputes every row's implied value from the
-   printed coefficients and the row's own inputs, in the page, so the
-   screenshots and the code cannot disagree silently. */
+/* Pre-Token Ledger. Model fitted by main.ts on the sealed snapshot:
+   launch log10 = a + b*log10(TVL) + c*log10(chains+1) on dated clean peers
+   whose token trades; growth there was tested and dropped (worse held-out).
+   Odds = logistic(size, 7d growth, age) over every clean protocol.
+   Implied = launch x odds; integrityCheck() re-derives every row in-page. */
 const META = window.RADAR.meta;
 // Row layout: slug, name, category, tvl, change7d, ageDays, chains,
 // primaryChain, watchlist, launch, odds, implied, verdict, net,
@@ -81,8 +73,8 @@ function renderHeader() {
   const lc = META.launchCoef;
   document.getElementById('equation').innerHTML =
     '<div class="eq">implied = launch × odds &nbsp;·&nbsp; log<sub>10</sub>(launch) = '
-    + lc[0].toFixed(2) + ' + ' + lc[1].toFixed(2) + '·log<sub>10</sub>(TVL) '
-    + (lc[2] < 0 ? '− ' : '+ ') + Math.abs(lc[2]).toFixed(2)
+    + lc[0].toFixed(4) + ' + ' + lc[1].toFixed(4) + '·log<sub>10</sub>(TVL) '
+    + (lc[2] < 0 ? '− ' : '+ ') + Math.abs(lc[2]).toFixed(4)
     + '·log<sub>10</sub>(chains+1) &nbsp;·&nbsp; odds = logistic(size, 7d growth, age)</div>'
     + '<div class="note">Fitted on ' + META.peers + ' dated peers whose token already trades. '
     + 'Held-out miss: leave-one-out <b>×' + META.loo.toFixed(2) + '</b>, walk-forward <b>×'
@@ -113,16 +105,19 @@ function farmSteps(row) {
   const swap = deposit * 0.001 * 2;
   const opportunity = deposit * 0.01 * (90 / 365); // 4% T-bill net of 3% base yield
   const money = (v) => '$' + v.toFixed(2);
+  const bridgeStep = row.chains > 1
+    ? 'Day 0, 15 min, ' + money(bridge) + ', 1 tx: bridge ' + money(deposit) + ' of stablecoins to ' + row.chain + ', the protocol\u2019s primary chain in the snapshot.'
+    : 'Day 0, 5 min, $0.00, 0 tx: funds already sit on ' + row.chain + ', the protocol\u2019s only chain in the snapshot, so no bridge is needed.';
   return [
     'Day 0, 20 min, $0.00, 0 tx: verify ' + row.name + ' records no token on DefiLlama and read its points rules before moving any funds.',
-    'Day 0, 15 min, ' + money(bridge) + ', 1 tx: bridge ' + money(deposit) + ' of stablecoins to ' + row.chain + ', the protocol\u2019s primary chain in the snapshot.',
-    'Day 0, 10 min, ' + money(swap / 2) + ', 1 tx: swap into the deposit asset ' + row.name + ' accepts, allowing 0.10% slippage on the ' + money(deposit) + ' leg.',
-    'Day 0, 10 min, ' + money(gas) + ', 1 tx: approve and deposit ' + money(deposit) + ' into ' + row.name + '; screenshot the position and points balance.',
+    bridgeStep,
+    'Day 0, 10 min, ' + money(swap / 2 + gas) + ', 1 tx: swap into the deposit asset ' + row.name + ' accepts, allowing 0.10% slippage on the ' + money(deposit) + ' leg.',
+    'Day 0, 10 min, ' + money(gas * 2) + ', 2 tx: approve and deposit ' + money(deposit) + ' into ' + row.name + '; screenshot the position and points balance.',
     'Day 1, 15 min, ' + money(gas) + ', 1 tx: stake or lock the receipt token if ' + row.name + ' pays points for it; otherwise leave the deposit liquid.',
     'Days 7-84, 10 min weekly, ' + money(gas * 2) + ', 2 tx: claim or compound any points weekly and top up only if TVL falls, keeping share pro-rata.',
     'Day 45, 20 min, $0.00, 0 tx: recheck the token record and TVL; exit early if a token launches without a points conversion.',
     'Day 90, 15 min, ' + money(gas * 2) + ', 2 tx: withdraw the deposit and unstake, then bridge back if the reward pays on another chain.',
-    'Day 90, 15 min, ' + money(swap / 2 + gas) + ', 1 tx: sell any airdropped token into stablecoins and log net against the ' + money(opportunity) + ' net T-bill cost.',
+    'Day 90, 15 min, ' + money(swap / 2 + gas + opportunity) + ', 1 tx: sell any airdropped token into stablecoins; this step carries the ' + money(opportunity) + ' net T-bill cost.',
   ];
 }
 
