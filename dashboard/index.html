@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-Token Ledger — token launch radar</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="brand">
+    <div class="mark" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div>
+      <h1>Pre-Token Ledger</h1>
+      <p class="sub">Protocols that record no token, priced by the peers that already trade</p>
+    </div>
+  </div>
+  <div class="asof" id="asof"></div>
+</header>
+
+<section class="integrity" id="integrity" aria-label="Integrity checks"></section>
+<section class="equation" id="equation" aria-label="Value model"></section>
+
+<nav class="controls" aria-label="Board controls">
+  <label>Search <input id="search" type="search" placeholder="name, slug, category"></label>
+  <label>Verdict
+    <select id="verdict">
+      <option value="">All verdicts</option>
+      <option value="FARM">FARM</option>
+      <option value="THIN">THIN</option>
+      <option value="SKIP">SKIP</option>
+    </select>
+  </label>
+  <label>Category <select id="category"><option value="">All categories</option></select></label>
+  <label class="check"><input id="watchOnly" type="checkbox"> Watchlist only</label>
+  <label>Sort
+    <select id="sort">
+      <option value="implied">Implied value</option>
+      <option value="tvl">TVL</option>
+      <option value="odds">Token odds</option>
+      <option value="net">Farm net</option>
+      <option value="growth">7-day growth</option>
+    </select>
+  </label>
+  <span class="count" id="count"></span>
+</nav>
+
+<main>
+  <div class="tablewrap">
+    <table id="board">
+      <thead>
+        <tr>
+          <th class="num">#</th><th>Protocol</th><th>Category</th>
+          <th class="num">TVL</th><th class="num">7d</th><th class="num">Age</th>
+          <th class="num">Launch value</th><th class="num">Odds</th>
+          <th class="num">Implied value</th><th>Farm verdict</th>
+          <th class="num">Net / hr</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <section id="detail" class="detail" hidden></section>
+  <footer class="foot" id="foot"></footer>
+</main>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
