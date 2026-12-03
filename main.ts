@@ -266,16 +266,19 @@ function farmPlan(p: Protocol, implied: number): FarmPlan {
   const rate = POOL_SHARE * implied / (p.tvl_usd * ACTIVE_TVL_SHARE) - 0.002 - (TBILL - BASE_YIELD) * (DAYS / 365);
   const breakeven = rate > 0 ? Math.ceil(fixed / rate) : -1;
   const verdict = net >= 250 ? 'FARM' : net > 0 ? 'THIN' : 'SKIP';
+  const bridgeStep = p.chains.length > 1
+    ? `Day 0, 15 min, ${money(bridge)}, 1 tx: bridge ${money(DEPOSIT)} of stablecoins to ${chain}, the protocol's primary chain in the snapshot.`
+    : `Day 0, 5 min, $0.00, 0 tx: funds already sit on ${chain}, the protocol's only chain in the snapshot, so no bridge is needed.`;
   const steps = [
     `Day 0, 20 min, $0.00, 0 tx: verify ${p.name} records no token on DefiLlama and read its points rules before moving any funds.`,
-    `Day 0, 15 min, ${money(bridge)}, 1 tx: bridge ${money(DEPOSIT)} of stablecoins to ${chain}, the protocol's primary chain in the snapshot.`,
-    `Day 0, 10 min, ${money(swap / 2)}, 1 tx: swap into the deposit asset ${p.name} accepts, allowing 0.10% slippage on the ${money(DEPOSIT)} leg.`,
-    `Day 0, 10 min, ${money(gas)}, 1 tx: approve and deposit ${money(DEPOSIT)} into ${p.name}; screenshot the position and points balance.`,
+    bridgeStep,
+    `Day 0, 10 min, ${money(swap / 2 + gas)}, 1 tx: swap into the deposit asset ${p.name} accepts, allowing 0.10% slippage on the ${money(DEPOSIT)} leg.`,
+    `Day 0, 10 min, ${money(gas * 2)}, 2 tx: approve and deposit ${money(DEPOSIT)} into ${p.name}; screenshot the position and points balance.`,
     `Day 1, 15 min, ${money(gas)}, 1 tx: stake or lock the receipt token if ${p.name} pays points for it; otherwise leave the deposit liquid.`,
     `Days 7-84, 10 min weekly, ${money(gas * 2)}, 2 tx: claim or compound any points weekly and top up only if TVL falls, keeping share pro-rata.`,
     `Day 45, 20 min, $0.00, 0 tx: recheck the token record and TVL; exit early if a token launches without a points conversion.`,
     `Day 90, 15 min, ${money(gas * 2)}, 2 tx: withdraw the deposit and unstake, then bridge back if the reward pays on another chain.`,
-    `Day 90, 15 min, ${money(swap / 2 + gas)}, 1 tx: sell any airdropped token into stablecoins and log net against the ${money(opportunity)} net T-bill cost.`,
+    `Day 90, 15 min, ${money(swap / 2 + gas + opportunity)}, 1 tx: sell any airdropped token into stablecoins; this step carries the ${money(opportunity)} net T-bill cost.`,
   ];
   return { gross, costs, net, hours, netPerHour: net / hours, breakeven, verdict, steps };
 }
